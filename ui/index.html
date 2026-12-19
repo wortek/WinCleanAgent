@@ -1,0 +1,1524 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self' 'unsafe-inline' blob: data:;
+             connect-src 'self' http://127.0.0.1:8765;
+             img-src 'self' blob: data:;
+             frame-ancestors 'none';
+             object-src 'none';
+             base-uri 'self';" />
+    <title>WinClean Root v3.7 Fixed Upload</title>
+    <style>
+        :root {
+            --bg-base: #050814;
+            --bg-layer: radial-gradient(circle at 18% 12%, rgba(124, 58, 237, 0.36) 0%, rgba(15, 23, 42, 0.94) 52%, #050814 100%);
+            --glass: rgba(16, 22, 44, 0.72);
+            --glass-strong: rgba(24, 33, 66, 0.88);
+            --glass-border: rgba(196, 181, 253, 0.24);
+            --glass-shine: rgba(255, 255, 255, 0.14);
+            --text: #f3f4ff;
+            --muted: #9aa6c7;
+            --accent: #7c3aed;
+            --accent-2: #6366f1;
+            --warn: #fbbf24;
+            --blur: 26px;
+            --saturate: 190%;
+            --radius: 18px;
+            --pad: 18px;
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        body.liquid-glass {
+            --glass: rgba(22, 30, 62, 0.42);
+            --glass-strong: rgba(34, 46, 92, 0.60);
+            --glass-border: rgba(226, 232, 240, 0.38);
+        }
+
+        body.no-glass {
+            --blur: 0px;
+            --saturate: 100%;
+            --glass: rgba(14, 20, 38, 0.96);
+            --glass-strong: rgba(22, 31, 58, 0.98);
+        }
+
+        body.compact {
+            --radius: 13px;
+            --pad: 13px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            min-height: 100%;
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+            color: var(--text);
+            background: var(--bg-base);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        html {
+            scrollbar-gutter: stable;
+        }
+
+        #bgLayer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background: var(--bg-layer);
+            background-size: cover;
+            background-position: center;
+            transform: translateZ(0);
+            will-change: transform;
+            transition: background 0.5s ease;
+        }
+
+        #bgCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            transform: translateZ(0);
+            will-change: opacity;
+        }
+
+            #bgCanvas.active {
+                opacity: 0.72;
+            }
+
+        .app-root {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .demo-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 8px 18px;
+            font-size: 12px;
+            background: rgba(245, 158, 11, 0.16);
+            border-bottom: 1px solid rgba(251, 191, 36, 0.36);
+            color: #fde68a;
+        }
+
+        .container {
+            max-width: 1240px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 18px 20px 44px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .glass {
+            position: relative;
+            background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.01)), var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius);
+            backdrop-filter: blur(var(--blur)) saturate(var(--saturate)) brightness(1.06);
+            -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate)) brightness(1.06);
+            box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 0 0 1px rgba(255,255,255,0.04), 0 18px 48px rgba(2,6,23,0.55), 0 4px 14px rgba(56,189,248,0.06);
+            contain: layout style paint;
+            transition: transform 0.3s var(--ease-out-expo), box-shadow 0.3s var(--ease-out-expo), border-color 0.3s ease;
+            will-change: transform, box-shadow;
+        }
+
+            .glass:hover {
+                border-color: rgba(196,181,253,0.55);
+                box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 22px 60px rgba(2,6,23,0.6), 0 6px 18px rgba(124,58,237,0.18);
+                transform: translateY(-2px);
+            }
+
+        body.liquid-glass .glass::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            background: linear-gradient(135deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0.06) 28%, transparent 52%, rgba(167,139,250,0.14) 82%, rgba(56,189,248,0.10) 100%);
+            mix-blend-mode: screen;
+            opacity: 0.95;
+        }
+
+        body.liquid-glass .glass::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -1px 0 rgba(0,0,0,0.18);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 16px 20px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 18px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 8px 22px rgba(124, 58, 237, 0.35);
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .segmented {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 11px;
+            background: rgba(6, 10, 24, 0.72);
+            border: 1px solid var(--glass-border);
+            gap: 2px;
+        }
+
+        .btn {
+            appearance: none;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-strong);
+            color: var(--text);
+            border-radius: 11px;
+            padding: 8px 13px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s var(--ease-out-expo), border-color 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+            will-change: transform;
+        }
+
+            .btn:hover:not(:disabled) {
+                transform: translateY(-1px) scale(1.02);
+                border-color: rgba(216, 180, 254, 0.65);
+            }
+
+            .btn:active:not(:disabled) {
+                transform: translateY(0) scale(0.98);
+            }
+
+            .btn:disabled {
+                opacity: 0.55;
+                cursor: not-allowed;
+            }
+
+            .btn.active {
+                background: linear-gradient(135deg, var(--accent), var(--accent-2));
+                border-color: rgba(221, 214, 254, 0.6);
+                color: #fff;
+            }
+
+            .btn.primary {
+                background: linear-gradient(135deg, var(--accent), var(--accent-2));
+                border-color: rgba(221, 214, 254, 0.5);
+                color: #fff;
+            }
+
+            .btn.danger {
+                background: linear-gradient(135deg, rgba(220, 38, 38, 0.78), rgba(153, 27, 27, 0.88));
+                border-color: rgba(252, 165, 165, 0.45);
+            }
+
+        .segmented .btn {
+            border: none;
+            background: transparent;
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .card {
+            padding: var(--pad);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .kpi-label {
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .kpi-val {
+            font-size: 24px;
+            font-weight: 800;
+            color: #c4b5fd;
+        }
+
+        .tabs-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 10px 12px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), #38bdf8);
+            transition: width 0.3s var(--ease-out-expo);
+        }
+
+        .row-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 11px 14px;
+            border-radius: 12px;
+            background: rgba(9, 14, 30, 0.56);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            min-width: 0;
+            max-width: 100%;
+            transition: background 0.2s ease;
+        }
+
+            .row-item:hover {
+                background: rgba(15, 23, 42, 0.7);
+            }
+
+            .row-item strong, .row-item .muted {
+                overflow-wrap: anywhere;
+                word-break: break-word;
+            }
+
+            .row-item .badge {
+                flex-shrink: 0;
+            }
+
+        .badge {
+            font-size: 11px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(165, 180, 252, 0.35);
+            background: rgba(99, 102, 241, 0.18);
+            color: #ddd6fe;
+        }
+
+            .badge.ok {
+                border-color: rgba(52, 211, 153, 0.5);
+                background: rgba(16, 185, 129, 0.18);
+                color: #a7f3d0;
+            }
+
+            .badge.warn {
+                border-color: rgba(251, 191, 36, 0.5);
+                background: rgba(245, 158, 11, 0.18);
+                color: #fde68a;
+            }
+
+        .input {
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: rgba(8, 13, 28, 0.78);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+            .input:focus {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2);
+            }
+
+        .audit-list {
+            margin: 8px 0 0;
+            padding-left: 18px;
+            max-height: 180px;
+            overflow: auto;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+            .audit-list li {
+                margin-bottom: 4px;
+            }
+
+        .backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(2, 6, 23, 0.62);
+            display: none;
+            backdrop-filter: blur(4px);
+        }
+
+            .backdrop.open {
+                display: block;
+                animation: fadeIn 0.2s ease forwards;
+            }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: min(440px, 100vw);
+            height: 100vh;
+            z-index: 60;
+            background: rgba(10, 15, 32, 0.96);
+            border-left: 1px solid var(--glass-border);
+            padding: 18px;
+            overflow-y: auto;
+            transform: translateX(100%);
+            transition: transform 0.3s var(--ease-out-expo);
+        }
+
+            .drawer.open {
+                transform: translateX(0);
+            }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 12px;
+            font-size: 13px;
+        }
+
+        .bg-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 7px;
+            margin-top: 8px;
+            max-height: 270px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .bg-swatch {
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 9px;
+            min-height: 48px;
+            display: flex;
+            align-items: flex-end;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+            .bg-swatch:hover {
+                transform: scale(1.03);
+            }
+
+            .bg-swatch.active {
+                border-color: #fff;
+                box-shadow: 0 0 0 2px var(--accent);
+            }
+
+        .accent-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+
+        .accent-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.2s var(--ease-out-expo), border-color 0.2s ease;
+        }
+
+            .accent-dot:hover {
+                transform: scale(1.1);
+            }
+
+            .accent-dot.active {
+                border-color: #fff;
+                transform: scale(1.15);
+            }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            background: rgba(2, 6, 23, 0.72);
+            display: none;
+            place-items: center;
+            padding: 16px;
+            backdrop-filter: blur(4px);
+        }
+
+            .modal-backdrop.open {
+                display: grid;
+                animation: fadeIn 0.2s ease forwards;
+            }
+
+        .modal-card {
+            width: min(520px, 100%);
+            padding: 20px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 90;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(196, 181, 253, 0.5);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            transform: translateY(8px);
+            pointer-events: none;
+            transition: all 0.3s var(--ease-out-expo);
+        }
+
+            .toast.show {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+        .hidden {
+            display: none !important;
+        }
+
+        button, .btn, .tab-btn, .badge, .kpi-label, .kpi-val, h1, h2, h3, strong, .glass, .row-item, .card, .muted, span, p {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        input, textarea, select {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        button:focus, .btn:focus {
+            outline: none;
+        }
+
+        ::selection {
+            background: rgba(124,58,237,0.35);
+            color: #fff;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 960px) {
+            .kpi-grid, .grid-3, .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="bgLayer"></div>
+    <canvas id="bgCanvas"></canvas>
+    <div class="app-root">
+        <div class="demo-banner">
+            <span id="demoBannerText"></span>
+            <span class="badge warn" id="agentBadge"></span>
+        </div>
+        <div class="container">
+            <header class="glass header">
+                <div class="brand">
+                    <div class="brand-icon">W</div>
+                    <div>
+                        <h1 class="brand-title">WinClean Root</h1>
+                        <div class="muted" id="headerSub"></div>
+                    </div>
+                </div>
+                <div class="controls">
+                    <div class="segmented" role="group" aria-label="Язык">
+                        <button class="btn active" type="button" data-lang="ru">RU</button>
+                        <button class="btn" type="button" data-lang="ua">UA</button>
+                    </div>
+                    <button class="btn" type="button" id="openSettingsBtn"></button>
+                    <button class="btn primary" type="button" id="headerScanBtn"></button>
+                </div>
+            </header>
+            <section class="kpi-grid">
+                <div class="glass card"><div class="kpi-label" id="kpiModeLbl"></div><div class="kpi-val" id="kpiModeVal"></div></div>
+                <div class="glass card"><div class="kpi-label" id="kpiFreedLbl"></div><div class="kpi-val" id="kpiFreedVal">0.00 МБ</div></div>
+                <div class="glass card"><div class="kpi-label" id="kpiProgLbl"></div><div class="kpi-val" id="kpiProgVal">0%</div></div>
+                <div class="glass card"><div class="kpi-label" id="kpiLastLbl"></div><div class="kpi-val" id="kpiLastVal">—</div></div>
+            </section>
+            <nav class="glass tabs-bar" id="tabsBar" aria-label="Разделы"></nav>
+            <section class="glass card" data-section="scan">
+                <div class="controls" style="justify-content:space-between;">
+                    <div><strong style="font-size:16px;" id="scanTitle"></strong><div class="muted" id="scanSub"></div></div>
+                    <div class="controls">
+                        <span class="badge" id="moduleCountBadge"></span>
+                        <button class="btn hidden" type="button" id="toggleAllProfilesBtn"></button>
+                        <button class="btn primary" type="button" id="runScanBtn"></button>
+                        <button class="btn danger" type="button" id="cleanSafeBtn"></button>
+                    </div>
+                </div>
+                <div>
+                    <div class="controls" style="justify-content:space-between;margin-bottom:6px;"><span class="muted" id="scanStage"></span><strong id="scanPct">0%</strong></div>
+                    <div class="progress-track"><div class="progress-fill" id="scanBar"></div></div>
+                </div>
+                <div class="controls" style="justify-content:space-between;"><div class="controls" id="catFilters"></div><input class="input" type="search" id="scanSearch" autocomplete="off" /></div>
+                <div class="grid-3" id="scanCards"></div>
+            </section>
+            <section class="glass card hidden" data-section="startup"><strong style="font-size:16px;" id="startupTitle"></strong><div id="startupList"></div></section>
+            <section class="glass card hidden" data-section="disk"><strong style="font-size:16px;" id="diskTitle"></strong><div class="grid-2" id="diskCards"></div></section>
+            <section class="glass card hidden" data-section="hardware"><div class="controls" style="justify-content:space-between;"><strong style="font-size:16px;" id="hwTitle"></strong><button class="btn" type="button" id="checkAgentBtn"></button></div><div class="grid-2" id="hwCards"></div></section>
+            <section class="glass card hidden" data-section="restore"><div class="controls" style="justify-content:space-between;"><strong style="font-size:16px;" id="restoreTitle"></strong><button class="btn primary" type="button" id="createRpBtn"></button></div><div id="restoreList"></div></section>
+            <section class="glass card hidden" data-section="software"><strong style="font-size:16px;" id="softTitle"></strong><div id="softList"></div></section>
+
+            <!-- УДАЛЕНЫ ВКЛАДКИ GAMING И REMOTE -->
+
+            <section class="glass card">
+                <div class="controls" style="justify-content:space-between;"><strong id="exclTitle"></strong><div class="controls"><input class="input" type="text" id="exclInput" placeholder="C:\Путь\к\папке" /><button class="btn" type="button" id="addExclBtn"></button></div></div>
+                <div id="exclList"></div>
+            </section>
+            <section class="glass card">
+                <div class="controls" style="justify-content:space-between;"><strong id="auditTitle"></strong><div class="controls"><button class="btn" type="button" id="copyPsBtn"></button><button class="btn" type="button" id="exportJsonBtn"></button><button class="btn" type="button" id="exportCsvBtn"></button><button class="btn" type="button" id="exportTxtBtn"></button><button class="btn" type="button" id="clearAuditBtn"></button></div></div>
+                <ul class="audit-list" id="auditList"></ul>
+            </section>
+        </div>
+    </div>
+    <div class="backdrop" id="drawerBackdrop"></div>
+    <aside class="drawer" id="settingsDrawer" aria-label="Настройки">
+        <div class="controls" style="justify-content:space-between;"><strong style="font-size:17px;" id="drawerTitle"></strong><button class="btn" type="button" id="closeSettingsBtn">✕</button></div>
+        <div class="setting-row"><span id="liquidGlassLbl"></span><button class="btn" type="button" id="liquidGlassBtn"></button></div>
+        <div class="setting-row"><span id="blurLbl"></span><input type="range" min="0" max="28" value="26" id="blurRange" /></div>
+        <div class="setting-row"><span id="gpuEconLbl"></span><button class="btn" type="button" id="gpuEconBtn"></button></div>
+        <div class="setting-row"><span id="compactLbl"></span><button class="btn" type="button" id="compactBtn"></button></div>
+        <div class="kpi-label" style="margin-top:16px;" id="bgLbl"></div>
+        <input class="input" type="search" id="bgSearch" autocomplete="off" style="width:100%;margin-top:6px;" />
+        <div class="bg-grid" id="bgGrid"></div>
+        <div class="kpi-label" style="margin-top:14px;" id="uploadLbl"></div>
+
+        <!-- ИСПРАВЛЕННАЯ КНОПКА ЗАГРУЗКИ ФОНА -->
+        <div class="controls" style="margin-top:6px; width: 100%;">
+            <input type="file" id="bgUploadInput" accept="image/png,image/jpeg,image/webp,image/avif" style="display:none;" />
+            <button class="btn" type="button" id="triggerBgUpload" style="flex-shrink: 0;"></button>
+            <span id="bgFileName" class="muted" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; display: inline-block; vertical-align: middle;"></span>
+        </div>
+
+        <div class="kpi-label" style="margin-top:14px;" id="accentLbl"></div>
+        <div class="accent-row" id="accentRow"></div>
+        <div class="controls" style="margin-top:16px;"><button class="btn" type="button" id="resetThemeBtn"></button></div>
+
+        <!-- УДАЛЕН БЛОК ТОКЕНА ИЗ НАСТРОЕК -->
+    </aside>
+    <div class="modal-backdrop" id="modalBackdrop"><div class="glass modal-card"><strong style="font-size:16px;color:var(--warn);" id="modalTitle"></strong><p class="muted" id="modalText" style="margin:10px 0 12px;line-height:1.45;"></p><ul class="audit-list hidden" id="modalList"></ul><div class="controls" style="justify-content:flex-end;margin-top:14px;"><button class="btn" type="button" id="modalCancel"></button><button class="btn danger" type="button" id="modalOk"></button></div></div></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- === WEBVIEW2 INTEGRATION START === -->
+    <script>
+        const isWebView2 = typeof window.chrome !== 'undefined' && typeof window.chrome.webview !== 'undefined';
+        if (isWebView2) {
+            console.log("WinClean Root: WebView2 Mode Active");
+            window.chrome.webview.addEventListener('message', (event) => {
+                const msg = event.data;
+                if (msg.type === 'AGENT_STATUS') { agentOnline = msg.online; renderAll(); }
+            });
+            window.sendToNative = function (action, payload = {}) {
+                try { window.chrome.webview.postMessage(JSON.stringify({ action, ...payload })); }
+                catch (e) { console.error("WebView2 Error:", e); }
+            };
+            setTimeout(() => window.sendToNative('UI_READY'), 1000);
+        }
+    </script>
+    <!-- === WEBVIEW2 INTEGRATION END === -->
+
+    <script>
+        const AGENT_URL = "http://127.0.0.1:8765";
+        const TOKEN_KEY = "wcr_agent_token";
+        const KEYS = { prefs: "wcr_fluent_v3_prefs", audit: "wcr_fluent_v3_audit", excl: "wcr_fluent_v3_excl" };
+        const runningModules = new Set();
+
+        function getToken() { return sessionStorage.getItem(TOKEN_KEY) || ""; }
+        function setToken(t) { sessionStorage.setItem(TOKEN_KEY, t || ""); }
+
+        async function agentPing() {
+            const c = new AbortController();
+            const tm = setTimeout(() => c.abort(), 1200);
+            try { const r = await fetch(AGENT_URL + "/health", { signal: c.signal }); return r.ok; }
+            catch { return false; }
+            finally { clearTimeout(tm); }
+        }
+
+        async function agentFetch(p, o = {}) {
+            const t = getToken();
+            if (!t) throw new Error("NO_TOKEN");
+            const c = new AbortController();
+            const tm = setTimeout(() => c.abort(), 60000);
+            try {
+                const r = await fetch(AGENT_URL + p, { ...o, signal: c.signal, headers: { Authorization: "Bearer " + t, ...(o.body ? { "Content-Type": "application/json" } : {}), ...(o.headers || {}) } });
+                if (r.status === 401) throw new Error("UNAUTHORIZED");
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                return await r.json();
+            } finally { clearTimeout(tm); }
+        }
+
+        // Генерация фонов (6 canvas + 94 CSS градиента)
+        const BACKGROUNDS = (() => {
+            const base = [
+                { id: "matrix_mono", name: "Матрица (монохром)", type: "canvas", mode: "matrix" },
+                { id: "stars_mono", name: "Звёзды (монохром)", type: "canvas", mode: "stars" },
+                { id: "cube_3d", name: "3D Куб (каркас)", type: "canvas", mode: "cube3d" },
+                { id: "tesseract_4d", name: "4D Тессеракт (каркас)", type: "canvas", mode: "tesseract4d" },
+                { id: "lattice_5d", name: "5D Гиперрешётка (каркас)", type: "canvas", mode: "lattice5d" },
+                { id: "pulse_mono", name: "Волны (монохром)", type: "canvas", mode: "pulse" }
+            ];
+            const presets = [];
+            for (let i = 1; i <= 94; i++) {
+                const angle = (i * 37) % 360;
+                const hue = 220 + (i % 40);
+                const l1 = 6 + (i % 12);
+                const l2 = 2 + (i % 8);
+                presets.push({
+                    id: `mono_${i}`,
+                    name: `Глубина #${i}`,
+                    type: "css",
+                    css: `linear-gradient(${angle}deg, hsl(${hue} 25% ${l1}%) 0%, hsl(${hue + 10} 30% ${l2}%) 60%, #050814 100%)`
+                });
+            }
+            return base.concat(presets);
+        })();
+
+        const ACCENTS = [{ a: "#7c3aed", b: "#6366f1" }, { a: "#94a3b8", b: "#475569" }, { a: "#06b6d4", b: "#2563eb" }, { a: "#10b981", b: "#059669" }, { a: "#f59e0b", b: "#ea580c" }];
+
+        const TABS = [
+            { id: "scan", ru: "Умное сканирование", ua: "Розумне сканування" },
+            { id: "startup", ru: "Автозагрузка", ua: "Автозавантаження" },
+            { id: "disk", ru: "Анализ дисков", ua: "Аналіз дисків" },
+            { id: "hardware", ru: "Мониторинг ПК", ua: "Моніторинг ПК" },
+            { id: "restore", ru: "Восстановление", ua: "Відновлення" },
+            { id: "software", ru: "Программы", ua: "Програми" }
+        ];
+
+        const MODULES = [
+            { id: "temp_user", cat: "temp", risk: false, gb: 1.19, paths: ["%TEMP%\\AppCache", "%TEMP%\\SetupLogs"], ru: ["Временные файлы (%TEMP%)", "Остатки распаковок, кэш приложений и папки VS."], ua: ["Тимчасові файли (%TEMP%)", "Залишки розпакувань, кеш програм та папки VS."] },
+            { id: "temp_sys", cat: "temp", risk: false, gb: 0.62, paths: ["C:\\Windows\\Temp\\Logs"], ru: ["Системный Temp", "Фоновые временные файлы служб."], ua: ["Системний Temp", "Фонові тимчасові файли служб."] },
+            { id: "browsers", cat: "browsers", risk: false, gb: 1.44, paths: ["%LOCALAPPDATA%\\Browser\\Cache"], ru: ["Кэш браузеров", "Временные медиафайлы и скрипты."], ua: ["Кеш браузерів", "Тимчасові медіафайли та скрипти."] },
+            { id: "shaders", cat: "games", risk: false, gb: 1.18, paths: ["%LOCALAPPDATA%\\D3DSCache"], ru: ["Кэш шейдеров GPU", "Временный кэш компиляции графики."], ua: ["Кеш шейдерів GPU", "Тимчасовий кеш компіляції графіки."] },
+            { id: "logs", cat: "temp", risk: false, gb: 0.34, paths: ["C:\\ProgramData\\Logs\\Diagnostics"], ru: ["Журналы диагностики", "Устаревшие отчёты ошибок и трассировки."], ua: ["Журнали діагностики", "Застарілі звіти помилок і трасування."] },
+            { id: "wu", cat: "system", risk: true, gb: 1.90, paths: ["C:\\Windows\\SoftwareDistribution\\Download"], ru: ["Кэш обновлений Windows", "Файлы скачанных пакетов обновлений."], ua: ["Кеш оновлень Windows", "Файли завантажених пакетів оновлень."] },
+            { id: "winsxs", cat: "system", risk: true, gb: 3.75, paths: ["C:\\Windows\\WinSxS\\Backup"], ru: ["Резервные компоненты", "Требует подтверждения перед удалением."], ua: ["Резервні компоненти", "Потребує підтвердження перед видаленням."] },
+            { id: "prefetch", cat: "temp", risk: false, gb: 0.2, paths: ["C:\\Windows\\Prefetch"], ru: ["Кэш Prefetch", "Кэш предзагрузки программ."], ua: ["Кеш Prefetch", "Кеш попереднього завантаження програм."] },
+            { id: "wer", cat: "temp", risk: false, gb: 0.5, paths: ["C:\\ProgramData\\Microsoft\\Windows\\WER", "%LOCALAPPDATA%\\Microsoft\\Windows\\WER"], ru: ["Отчёты WER", "Отчёты об ошибках Windows."], ua: ["Звіти WER", "Звіти про помилки Windows."] },
+            { id: "thumbcache", cat: "temp", risk: false, gb: 0.3, paths: ["%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer"], ru: ["Кэш эскизов", "Кэш миниатюр и иконок Проводника."], ua: ["Кеш ескізів", "Кеш мініатюр та іконок Провідника."] },
+            { id: "inetcache", cat: "temp", risk: false, gb: 0.2, paths: ["%LOCALAPPDATA%\\Microsoft\\Windows\\INetCache"], ru: ["Кэш INetCache", "Кэш Internet Explorer / WinINet."], ua: ["Кеш INetCache", "Кеш Internet Explorer / WinINet."] },
+            { id: "windows_logs", cat: "system", risk: false, gb: 0.4, paths: ["C:\\Windows\\Logs\\CBS", "C:\\Windows\\Logs\\DISM", "C:\\Windows\\Logs\\WindowsUpdate"], ru: ["Логи Windows", "Логи CBS, DISM, WindowsUpdate."], ua: ["Логи Windows", "Логи CBS, DISM, WindowsUpdate."] },
+            { id: "delivery_opt", cat: "system", risk: false, gb: 1.0, paths: ["C:\\Windows\\SoftwareDistribution\\DeliveryOptimization"], ru: ["Кэш Delivery Optimization", "P2P-кэш обновлений."], ua: ["Кеш Delivery Optimization", "P2P-кеш оновлень."] },
+            { id: "wu_deep", cat: "system", risk: true, gb: 1.5, paths: ["C:\\Windows\\SoftwareDistribution"], ru: ["Глубокая очистка обновлений", "Останавливает службы и удаляет SoftwareDistribution."], ua: ["Глибоке очищення оновлень", "Зупиняє служби та видаляє SoftwareDistribution."] },
+            { id: "hibernation", cat: "system", risk: true, gb: 8.0, paths: [], ru: ["Отключить гибернацию", "Освобождает hiberfil.sys (~RAM)."], ua: ["Вимкнути гібернацію", "Звільняє hiberfil.sys (~RAM)."] },
+            { id: "winsxs_dism", cat: "system", risk: true, gb: 3.0, paths: [], ru: ["DISM StartComponentCleanup", "Удаляет старые компоненты WinSxS."], ua: ["DISM StartComponentCleanup", "Видаляє старі компоненти WinSxS."] }
+        ];
+
+        const I18N = {
+            ru: {
+                banner: "РЕЖИМ ДЕМО: без локального агента 127.0.0.1:8765 показатели ОС не читаются.",
+                agentOff: "Агент: не в сети", agentOn: "Агент: подключён", headerSub: "Обслуживание и оптимизация Windows 11", settings: "Настройки", headerScan: "Быстрый скан",
+                kpiMode: "Режим", kpiModeDemo: "Демо", kpiModeReal: "Агент", kpiFreed: "Очищено", kpiProg: "Прогресс", kpiLast: "Последний запуск",
+                scanTitle: "Умное сканирование", scanSub: "Диагностика временных файлов и кэша.", showAll62: "Показать все профили", showCore7: "Только базовые", shownCount: (s, t) => `Показано: ${s} / ${t}`,
+                runScan: "Запустить скан", cleanSafe: "Очистить безопасное", scanReady: "Готово к проверке", scanRunning: "Проверка модулей...", scanDone: "Проверка завершена",
+                search: "Поиск модуля...", dryRunBtn: "Предпросмотр", cleanBtn: "Очистить", running: "Выполняется...",
+                startupTitle: "Управление автозагрузкой", enable: "Включить", disable: "Отключить",
+                diskTitle: "Анализ дисков", hwTitle: "Мониторинг ПК", checkAgent: "Проверить агент", hwOff: "Нет данных без агента", hwOn: "Подключено к агенту",
+                restoreTitle: "Точки восстановления", createRp: "Создать точку", softTitle: "Установленные программы", removeBtn: "Удалить",
+                exclTitle: "Исключения", addExcl: "Добавить",
+                auditTitle: "Журнал аудита", copyPs: "Копировать PowerShell", exportJson: "Экспорт JSON", exportCsv: "Экспорт CSV", exportTxt: "Экспорт TXT", clearLog: "Очистить лог",
+                drawerTitle: "Настройки", liquidGlass: "Жидкое стекло", blurLbl: "Сила размытия", gpuEcon: "Экономия GPU", compact: "Компактный режим",
+                bgLbl: "Фоны (100 вариантов)", bgSearch: "Поиск фона...", uploadLbl: "Свой фон (до 4 МБ)", accentLbl: "Акцентная палитра", resetTheme: "Сбросить оформление",
+                confirmTitle: "Подтвердите действие", confirmRisk: "Операция затрагивает системные компоненты. Продолжить?", dryRunTitle: "Предпросмотр", cancel: "Отмена", ok: "Продолжить",
+                cats: { all: "Все", temp: "Временные", browsers: "Браузеры", games: "Игры", system: "Система" },
+                chooseFile: "Выбрать файл"
+            },
+            ua: {
+                banner: "РЕЖИМ ДЕМО: без локального агента 127.0.0.1:8765 показники ОС не зчитуються.",
+                agentOff: "Агент: офлайн", agentOn: "Агент: підключено", headerSub: "Обслуговування та оптимізація Windows 11", settings: "Налаштування", headerScan: "Швидкий скан",
+                kpiMode: "Режим", kpiModeDemo: "Демо", kpiModeReal: "Агент", kpiFreed: "Очищено", kpiProg: "Прогрес", kpiLast: "Останній запуск",
+                scanTitle: "Розумне сканування", scanSub: "Діагностика тимчасових файлів і кешу.", showAll62: "Показати всі профілі", showCore7: "Лише базові", shownCount: (s, t) => `Показано: ${s} / ${t}`,
+                runScan: "Запустити скан", cleanSafe: "Очистити безпечне", scanReady: "Готово до перевірки", scanRunning: "Перевірка модулів...", scanDone: "Перевірку завершено",
+                search: "Пошук модуля...", dryRunBtn: "Перегляд", cleanBtn: "Очистити", running: "Виконується...",
+                startupTitle: "Керування автозавантаженням", enable: "Увімкнути", disable: "Вимкнути",
+                diskTitle: "Аналіз дисків", hwTitle: "Моніторинг ПК", checkAgent: "Перевірити агент", hwOff: "Немає даних без агента", hwOn: "Підключено до агента",
+                restoreTitle: "Точки відновлення", createRp: "Створити точку", softTitle: "Встановлені програми", removeBtn: "Видалити",
+                exclTitle: "Винятки", addExcl: "Додати",
+                auditTitle: "Журнал аудиту", copyPs: "Копіювати PowerShell", exportJson: "Експорт JSON", exportCsv: "Експорт CSV", exportTxt: "Експорт TXT", clearLog: "Очистити лог",
+                drawerTitle: "Налаштування", liquidGlass: "Рідке скло", blurLbl: "Сила розмиття", gpuEcon: "Економія GPU", compact: "Компактний режим",
+                bgLbl: "Фони (100 варіантів)", bgSearch: "Пошук фону...", uploadLbl: "Власний фон (до 4 МБ)", accentLbl: "Акцентна палітра", resetTheme: "Скинути оформлення",
+                confirmTitle: "Підтвердіть дію", confirmRisk: "Операція зачіпає системні компоненти. Продовжити?", dryRunTitle: "Попередній перегляд", cancel: "Скасувати", ok: "Продовжити",
+                cats: { all: "Усі", temp: "Тимчасові", browsers: "Браузери", games: "Ігри", system: "Система" },
+                chooseFile: "Вибрати файл"
+            }
+        };
+
+        const DEFAULT_PREFS = { lang: "ru", section: "scan", cat: "all", bg: "cube_3d", accent: 0, liquidGlass: true, blur: 26, noGlass: false, compact: false, gaming: false, showAllProfiles: false };
+
+        function readJson(k, f) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? f; } catch { return f; } }
+        function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }
+
+        let prefs = { ...DEFAULT_PREFS, ...readJson(KEYS.prefs, {}) };
+        let exclusions = Array.isArray(readJson(KEYS.excl, [])) ? readJson(KEYS.excl, []) : [];
+        let audit = Array.isArray(readJson(KEYS.audit, [])) ? readJson(KEYS.audit, []) : [];
+        let restorePoints = [];
+        let freedGb = 0, lastRun = "—", searchText = "", bgSearchText = "", agentOnline = false, customBlobUrl = "", rafId = null, toastTimer = null, pendingModalOk = null;
+
+        function showToast(m) {
+            const el = document.getElementById("toast");
+            el.textContent = m;
+            el.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+        }
+
+        function logEvent(m) {
+            const line = new Date().toLocaleTimeString() + " — " + m;
+            audit.unshift(line);
+            audit = audit.slice(0, 200);
+            writeJson(KEYS.audit, audit);
+            renderAudit();
+            if (getToken()) agentFetch("/audit", { method: "POST", body: JSON.stringify({ msg: line }) }).catch(() => { });
+        }
+
+        function cryptoPin(d = 6) {
+            const out = []; const buf = new Uint32Array(1);
+            while (out.length < d) { crypto.getRandomValues(buf); if (buf[0] < 0xFFFFFFF6) out.push(String(buf[0] % 10)); }
+            return out.join("");
+        }
+
+        function openModal({ title, text, items = [], onOk = null, okOnly = false }) {
+            const t = I18N[prefs.lang];
+            document.getElementById("modalTitle").textContent = title;
+            document.getElementById("modalText").textContent = text;
+            const ul = document.getElementById("modalList");
+            ul.replaceChildren();
+            if (items.length) {
+                ul.classList.remove("hidden");
+                items.forEach(it => { const li = document.createElement("li"); li.textContent = it; ul.appendChild(li); });
+            } else ul.classList.add("hidden");
+            document.getElementById("modalCancel").textContent = t.cancel;
+            const okBtn = document.getElementById("modalOk");
+            okBtn.textContent = t.ok;
+            okBtn.classList.toggle("hidden", okOnly);
+            pendingModalOk = onOk;
+            document.getElementById("modalBackdrop").classList.add("open");
+        }
+
+        function closeModal() { pendingModalOk = null; document.getElementById("modalBackdrop").classList.remove("open"); }
+
+        // --- ОПТИМИЗИРОВАННАЯ ГРАФИКА ---
+        function buildHypercube(dim) {
+            const count = 1 << dim; const verts = [];
+            for (let i = 0; i < count; i++) { const v = []; for (let d = 0; d < dim; d++) v.push(i & (1 << d) ? 1 : -1); verts.push(v); }
+            const edges = [];
+            for (let i = 0; i < count; i++) { for (let d = 0; d < dim; d++) { const j = i ^ (1 << d); if (i < j) edges.push([i, j]); } }
+            return { verts, edges };
+        }
+
+        function projectND(vec, t, fov = 3.2) {
+            const p = vec.slice();
+            const rot = (i, j, ang) => { const c = Math.cos(ang), s = Math.sin(ang); const a = p[i], b = p[j]; p[i] = a * c - b * s; p[j] = a * s + b * c; };
+            rot(0, 1, t * 0.65); rot(1, 2, t * 0.45);
+            if (p.length >= 4) { rot(0, 3, t * 0.8); rot(2, 3, t * 0.55); }
+            if (p.length >= 5) { rot(0, 4, t * 0.7); rot(1, 4, t * 0.5); }
+            for (let d = p.length - 1; d >= 3; d--) { const sc = fov / Math.max(1.2, fov - p[d]); for (let k = 0; k < d; k++) p[k] *= sc; }
+            const zSc = fov / Math.max(1.2, fov - p[2]);
+            return [p[0] * zSc, p[1] * zSc];
+        }
+
+        function stopCanvas() {
+            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+            document.getElementById("bgCanvas").classList.remove("active");
+        }
+
+        function startCanvas(mode) {
+            if (document.hidden || prefs.noGlass) return;
+            const canvas = document.getElementById("bgCanvas");
+            const ctx = canvas.getContext("2d", { alpha: true });
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+            canvas.width = Math.floor(window.innerWidth * dpr);
+            canvas.height = Math.floor(window.innerHeight * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            canvas.classList.add("active");
+
+            const cube = buildHypercube(3), tess = buildHypercube(4), lat5 = buildHypercube(5);
+            const cols = Math.max(12, Math.floor(window.innerWidth / 22));
+            const drops = Array.from({ length: cols }, () => Math.random() * 30);
+            const stars = Array.from({ length: 80 }, () => ({ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, r: Math.random() * 1.5 + 0.4, v: Math.random() * 0.45 + 0.15 }));
+
+            let lastFrame = 0;
+            const targetFPS = 35;
+            const interval = 1000 / targetFPS;
+
+            const tick = (now) => {
+                if (document.hidden) { rafId = null; return; }
+
+                const delta = now - lastFrame;
+                if (delta >= interval) {
+                    lastFrame = now - (delta % interval);
+                    const w = window.innerWidth, h = window.innerHeight, t = now * 0.001;
+
+                    ctx.fillStyle = "rgba(5,8,20,0.24)";
+                    ctx.fillRect(0, 0, w, h);
+
+                    if (mode === "matrix") {
+                        ctx.fillStyle = "rgba(226,232,240,0.72)"; ctx.font = "13px monospace";
+                        for (let i = 0; i < drops.length; i++) {
+                            ctx.fillText(String.fromCharCode(0x30A0 + ((i * 17 + Math.floor(now / 120)) % 64)), i * 22, drops[i] * 18);
+                            if (drops[i] * 18 > h && Math.random() > 0.96) drops[i] = 0;
+                            drops[i] += 0.65;
+                        }
+                    } else if (mode === "stars") {
+                        ctx.fillStyle = "rgba(241,245,249,0.85)";
+                        for (const s of stars) {
+                            ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+                            s.y += s.v; if (s.y > h) { s.y = 0; s.x = Math.random() * w; }
+                        }
+                    } else if (mode === "pulse") {
+                        ctx.strokeStyle = "rgba(203,213,225,0.22)";
+                        for (let r = 0; r < 6; r++) {
+                            const rad = ((t * 55 + r * 90) % Math.max(w, h) * 0.65);
+                            ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, rad, 0, Math.PI * 2); ctx.stroke();
+                        }
+                    } else {
+                        const shape = mode === "cube3d" ? cube : mode === "tesseract4d" ? tess : lat5;
+                        const scale = Math.min(w, h) * (mode === "cube3d" ? 0.22 : 0.16);
+                        const pts = shape.verts.map(v => { const [x, y] = projectND(v, t); return [w * 0.5 + x * scale, h * 0.5 + y * scale]; });
+                        ctx.strokeStyle = "rgba(226,232,240,0.34)"; ctx.lineWidth = 1.1;
+                        ctx.beginPath();
+                        for (const [i, j] of shape.edges) { ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); }
+                        ctx.stroke();
+                    }
+                }
+                rafId = requestAnimationFrame(tick);
+            };
+            rafId = requestAnimationFrame(tick);
+        }
+
+        function applyTheme() {
+            const acc = ACCENTS[prefs.accent] || ACCENTS[0];
+            document.documentElement.style.setProperty("--accent", acc.a);
+            document.documentElement.style.setProperty("--accent-2", acc.b);
+            document.documentElement.style.setProperty("--blur", prefs.noGlass ? "0px" : `${prefs.blur}px`);
+
+            document.body.classList.toggle("liquid-glass", Boolean(prefs.liquidGlass && !prefs.noGlass));
+            document.body.classList.toggle("no-glass", Boolean(prefs.noGlass));
+            document.body.classList.toggle("compact", Boolean(prefs.compact));
+
+            stopCanvas();
+            const layer = document.getElementById("bgLayer");
+
+            if (customBlobUrl) {
+                layer.style.background = `linear-gradient(rgba(5,8,20,0.65),rgba(5,8,20,0.82)),url("${customBlobUrl}") center/cover no-repeat`;
+            } else {
+                const bg = BACKGROUNDS.find(b => b.id === prefs.bg) || BACKGROUNDS[0];
+                if (bg.type === "canvas") {
+                    layer.style.background = "#050814";
+                    startCanvas(bg.mode);
+                } else {
+                    layer.style.background = bg.css;
+                }
+            }
+            writeJson(KEYS.prefs, prefs);
+            renderDrawer();
+        }
+
+        function setProgress(p, stage) {
+            document.getElementById("scanBar").style.width = `${p}%`;
+            document.getElementById("scanPct").textContent = `${p}%`;
+            document.getElementById("scanStage").textContent = stage;
+            document.getElementById("kpiProgVal").textContent = `${p}%`;
+        }
+
+        function isExcluded(path) {
+            const p = path.toLowerCase();
+            return exclusions.some(ex => ex && p.includes(ex.toLowerCase()));
+        }
+
+        async function runModule(id) {
+            const mod = MODULES.find(m => m.id === id);
+            if (!mod || runningModules.has(id)) return;
+            const exec = async () => {
+                runningModules.add(id);
+                renderScanCards();
+                logEvent(`Старт: ${mod[prefs.lang][0]}`);
+                if (getToken()) {
+                    try {
+                        const dry = await agentFetch(`/clean?dry=1`, { method: "POST", body: JSON.stringify({ module_id: id }) });
+                        const mb = (dry.bytes / 1048576).toFixed(1);
+                        setProgress(50, `${mod[prefs.lang][0]} — ${mb} МБ`);
+                        const rr = await agentFetch(`/clean`, { method: "POST", body: JSON.stringify({ module_id: id }) });
+                        if (rr && typeof rr.bytes === "number") { freedGb += rr.bytes / 1073741824; mod._realMb = 0; mod._realCount = 0; }
+                        logEvent(`Готово: ${mod[prefs.lang][0]} (+${(rr.bytes / 1048576).toFixed(1)} МБ${rr.count != null ? ", " + rr.count + " элем." : ""})`);
+                        setProgress(100, `${mod[prefs.lang][0]} — готово`);
+                        showToast(`+${(rr.bytes / 1048576).toFixed(1)} МБ`);
+                        await new Promise(r => setTimeout(r, 600));
+                        setProgress(0, `${mod[prefs.lang][0]} — очищено`);
+                    } catch (e) {
+                        logEvent(`Ошибка агента: ${e.message}`);
+                        showToast(`Ошибка: ${e.message}`);
+                        runningModules.delete(id);
+                        renderScanCards();
+                        return;
+                    }
+                } else {
+                    for (let p = 25; p <= 100; p += 25) {
+                        setProgress(p, `${mod[prefs.lang][0]} (${p}%)`);
+                        await new Promise(r => setTimeout(r, 90));
+                    }
+                    freedGb += mod.gb;
+                    const simulatedCount = Math.floor(Math.random() * 200) + 50;
+                    logEvent(`Демо: ${mod[prefs.lang][0]} (+${mod.gb.toFixed(2)} ГБ, ${simulatedCount} элем.)`);
+                }
+                lastRun = new Date().toLocaleTimeString();
+                runningModules.delete(id);
+                renderKpis();
+                renderScanCards();
+            };
+            if (mod.risk) openModal({ title: I18N[prefs.lang].confirmTitle, text: I18N[prefs.lang].confirmRisk, onOk: exec });
+            else await exec();
+        }
+
+        function renderKpis() {
+            const t = I18N[prefs.lang];
+            document.getElementById("kpiModeLbl").textContent = t.kpiMode;
+            document.getElementById("kpiFreedLbl").textContent = t.kpiFreed;
+            document.getElementById("kpiProgLbl").textContent = t.kpiProg;
+            document.getElementById("kpiLastLbl").textContent = t.kpiLast;
+            document.getElementById("kpiModeVal").textContent = agentOnline ? t.kpiModeReal : t.kpiModeDemo;
+            const _mb = freedGb * 1024;
+            document.getElementById("kpiFreedVal").textContent = isFinite(_mb) ? (_mb >= 1024 ? `${(_mb / 1024).toFixed(2)} ГБ` : `${_mb.toFixed(1)} МБ`) : "0.0 МБ";
+            document.getElementById("kpiLastVal").textContent = lastRun;
+        }
+
+        function renderTabs() {
+            const bar = document.getElementById("tabsBar");
+            bar.replaceChildren();
+            for (const tab of TABS) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "btn" + (prefs.section === tab.id ? " active" : "");
+                b.textContent = tab[prefs.lang];
+                b.addEventListener("click", () => {
+                    prefs.section = tab.id;
+                    writeJson(KEYS.prefs, prefs);
+                    document.querySelectorAll("[data-section]").forEach(s => s.classList.toggle("hidden", s.dataset.section !== prefs.section));
+                    renderTabs();
+                });
+                bar.appendChild(b);
+            }
+            document.querySelectorAll("[data-section]").forEach(s => s.classList.toggle("hidden", s.dataset.section !== prefs.section));
+        }
+
+        function renderScanCards() {
+            const t = I18N[prefs.lang];
+            const toggleBtn = document.getElementById("toggleAllProfilesBtn");
+            toggleBtn.textContent = prefs.showAllProfiles ? t.showCore7 : t.showAll62;
+            toggleBtn.classList.toggle("active", Boolean(prefs.showAllProfiles));
+
+            const filters = document.getElementById("catFilters");
+            filters.replaceChildren();
+            for (const [k, label] of Object.entries(t.cats)) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "btn" + (prefs.cat === k ? " active" : "");
+                b.textContent = label;
+                b.addEventListener("click", () => { prefs.cat = k; writeJson(KEYS.prefs, prefs); renderScanCards(); });
+                filters.appendChild(b);
+            }
+
+            const q = searchText.trim().toLowerCase();
+            const list = MODULES.filter(m => (prefs.cat === "all" || m.cat === prefs.cat) && (!q || `${m[prefs.lang][0]} ${m[prefs.lang][1]}`.toLowerCase().includes(q)));
+
+            document.getElementById("moduleCountBadge").textContent = t.shownCount(list.length, MODULES.length);
+
+            const grid = document.getElementById("scanCards");
+            grid.replaceChildren();
+
+            for (const m of list) {
+                const card = document.createElement("div");
+                card.className = "glass card";
+
+                const title = document.createElement("strong");
+                title.textContent = m[prefs.lang][0];
+
+                const meta = document.createElement("div");
+                meta.className = "muted";
+                meta.textContent = m._realMb != null
+                    ? `${m._realMb.toFixed(1)} МБ${m._realCount != null ? " • " + m._realCount + " элем." : ""}`
+                    : `~${m.gb.toFixed(2)} ГБ (оценка)${m.risk ? " • Осторожно" : ""}`;
+
+                const desc = document.createElement("div");
+                desc.className = "muted";
+                desc.textContent = m[prefs.lang][1];
+
+                const row = document.createElement("div");
+                row.className = "controls";
+
+                const prevBtn = document.createElement("button");
+                prevBtn.type = "button";
+                prevBtn.className = "btn";
+                prevBtn.textContent = t.dryRunBtn;
+                prevBtn.addEventListener("click", async () => {
+                    try {
+                        const r = await agentFetch(`/clean?dry=1`, { method: "POST", body: JSON.stringify({ module_id: m.id }) });
+                        openModal({ title: t.dryRunTitle, text: `${m[prefs.lang][0]} — ${(r.bytes / 1048576).toFixed(1)} МБ`, items: m.paths, okOnly: true });
+                    } catch (e) {
+                        openModal({ title: t.dryRunTitle, text: `Ошибка: ${e.message}`, items: m.paths, okOnly: true });
+                    }
+                });
+
+                const runBtn = document.createElement("button");
+                runBtn.type = "button";
+                runBtn.className = "btn primary";
+                const busy = runningModules.has(m.id);
+                runBtn.disabled = busy;
+                runBtn.textContent = busy ? t.running : t.cleanBtn;
+                runBtn.addEventListener("click", () => runModule(m.id));
+
+                row.append(prevBtn, runBtn);
+                card.append(title, meta, desc, row);
+                grid.appendChild(card);
+            }
+        }
+
+        async function refreshModuleSizes() {
+            if (!getToken()) return;
+            for (const m of MODULES) {
+                try {
+                    const r = await agentFetch("/clean?dry=1", { method: "POST", body: JSON.stringify({ module_id: m.id }) });
+                    m._realMb = (r && typeof r.bytes === "number") ? r.bytes / 1048576 : null;
+                    m._realCount = (r && typeof r.count === "number") ? r.count : null;
+                } catch { m._realMb = null; m._realCount = null; }
+            }
+            renderScanCards();
+        }
+
+        async function loadRealDisk() {
+            const dc = document.getElementById("diskCards");
+            dc.replaceChildren();
+            if (!getToken()) {
+                const c = document.createElement("div"); c.className = "glass card";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = "Введите токен агента.";
+                c.appendChild(m); dc.appendChild(c); return;
+            }
+            try {
+                const disks = await agentFetch("/disk");
+                disks.forEach(d => {
+                    const c = document.createElement("div"); c.className = "glass card";
+                    const nm = document.createElement("strong"); nm.textContent = `${d.name} (${d.mount})`;
+                    const inf = document.createElement("div"); inf.className = "muted"; inf.textContent = `${d.free_gb.toFixed(1)} ГБ свободно • ${d.total_gb.toFixed(1)} ГБ всего • занято ${d.used_pct.toFixed(1)}%`;
+                    const tr = document.createElement("div"); tr.className = "progress-track";
+                    const fl = document.createElement("div"); fl.className = "progress-fill"; fl.style.width = `${Math.min(100, d.used_pct)}%`;
+                    tr.appendChild(fl); c.append(nm, inf, tr); dc.appendChild(c);
+                });
+            } catch (e) {
+                const c = document.createElement("div"); c.className = "glass card";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = `Ошибка агента: ${e.message}`;
+                c.appendChild(m); dc.appendChild(c);
+            }
+        }
+
+        async function loadRealHardware() {
+            const hc = document.getElementById("hwCards");
+            hc.replaceChildren();
+            if (!getToken()) {
+                ["ЦП (CPU)", "Оперативная память"].forEach(label => {
+                    const c = document.createElement("div"); c.className = "glass card";
+                    const nm = document.createElement("strong"); nm.textContent = label;
+                    const v = document.createElement("div"); v.className = "muted"; v.textContent = "Токен не задан.";
+                    c.append(nm, v); hc.appendChild(c);
+                }); return;
+            }
+            try {
+                const [cpu, mem] = await Promise.all([agentFetch("/cpu"), agentFetch("/memory")]);
+                [{ label: "ЦП (CPU)", val: `${cpu.brand} • ${cpu.cores} ядер • ${cpu.usage_pct.toFixed(1)}%` },
+                { label: "Оперативная память", val: `${mem.used_gb.toFixed(1)} / ${mem.total_gb.toFixed(1)} ГБ • ${mem.used_pct.toFixed(1)}%` }]
+                    .forEach(c => {
+                        const card = document.createElement("div"); card.className = "glass card";
+                        const nm = document.createElement("strong"); nm.textContent = c.label;
+                        const v = document.createElement("div"); v.className = "muted"; v.textContent = c.val;
+                        card.append(nm, v); hc.appendChild(card);
+                    });
+            } catch (e) {
+                const c = document.createElement("div"); c.className = "glass card";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = `Ошибка агента: ${e.message}`;
+                c.appendChild(m); hc.appendChild(c);
+            }
+        }
+
+        async function loadRealStartup() {
+            const sl = document.getElementById("startupList");
+            sl.replaceChildren();
+            if (!getToken()) {
+                const row = document.createElement("div"); row.className = "row-item";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = "Токен не задан.";
+                row.appendChild(m); sl.appendChild(row); return;
+            }
+            try {
+                const items = await agentFetch("/startup");
+                if (!items.length) {
+                    const row = document.createElement("div"); row.className = "row-item";
+                    const m = document.createElement("div"); m.className = "muted"; m.textContent = "Записей не найдено.";
+                    row.appendChild(m); sl.appendChild(row); return;
+                }
+                items.forEach(it => {
+                    const row = document.createElement("div"); row.className = "row-item";
+                    const left = document.createElement("div");
+                    const nm = document.createElement("strong"); nm.textContent = it.name;
+                    const im = document.createElement("div"); im.className = "muted"; im.textContent = `${it.scope} • ${it.path}`;
+                    left.append(nm, im);
+                    const badge = document.createElement("span");
+                    badge.className = "badge " + (it.enabled ? "ok" : "warn");
+                    badge.textContent = it.enabled ? "включено" : "отключено";
+                    row.append(left, badge); sl.appendChild(row);
+                });
+            } catch (e) {
+                const row = document.createElement("div"); row.className = "row-item";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = `Ошибка агента: ${e.message}`;
+                row.appendChild(m); sl.appendChild(row);
+            }
+        }
+
+        async function loadRealSoftware() {
+            const sfl = document.getElementById("softList");
+            sfl.replaceChildren();
+            if (!getToken()) {
+                const row = document.createElement("div"); row.className = "row-item";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = "Токен не задан.";
+                row.appendChild(m); sfl.appendChild(row); return;
+            }
+            try {
+                const apps = await agentFetch("/software");
+                apps.slice(0, 200).forEach(s => {
+                    const row = document.createElement("div"); row.className = "row-item";
+                    const left = document.createElement("div");
+                    const nm = document.createElement("strong"); nm.textContent = s.name;
+                    const mt = document.createElement("div"); mt.className = "muted"; mt.textContent = `${s.version || "—"} • ${s.publisher || "—"} • ${s.size_mb.toFixed(1)} МБ`;
+                    left.append(nm, mt); row.append(left); sfl.appendChild(row);
+                });
+            } catch (e) {
+                const row = document.createElement("div"); row.className = "row-item";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = `Ошибка агента: ${e.message}`;
+                row.appendChild(m); sfl.appendChild(row);
+            }
+        }
+
+        function renderAll() {
+            const t = I18N[prefs.lang];
+            document.getElementById("demoBannerText").textContent = t.banner;
+            const ab = document.getElementById("agentBadge");
+            ab.textContent = agentOnline ? t.agentOn : t.agentOff;
+            ab.className = "badge " + (agentOnline ? "ok" : "warn");
+            document.getElementById("headerSub").textContent = t.headerSub;
+            document.getElementById("openSettingsBtn").textContent = t.settings;
+            document.getElementById("headerScanBtn").textContent = t.headerScan;
+            document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("active", b.dataset.lang === prefs.lang));
+            document.getElementById("scanTitle").textContent = t.scanTitle;
+            document.getElementById("scanSub").textContent = t.scanSub;
+            document.getElementById("runScanBtn").textContent = t.runScan;
+            document.getElementById("cleanSafeBtn").textContent = t.cleanSafe;
+            document.getElementById("scanSearch").placeholder = t.search;
+            if (!document.getElementById("scanStage").textContent) setProgress(0, t.scanReady);
+            document.getElementById("startupTitle").textContent = t.startupTitle; loadRealStartup();
+            document.getElementById("diskTitle").textContent = t.diskTitle; loadRealDisk();
+            document.getElementById("hwTitle").textContent = t.hwTitle;
+            document.getElementById("checkAgentBtn").textContent = t.checkAgent; loadRealHardware();
+            document.getElementById("restoreTitle").textContent = t.restoreTitle;
+            document.getElementById("createRpBtn").textContent = t.createRp;
+            document.getElementById("softTitle").textContent = t.softTitle; loadRealSoftware();
+            document.getElementById("exclTitle").textContent = t.exclTitle;
+            document.getElementById("addExclBtn").textContent = t.addExcl;
+            document.getElementById("auditTitle").textContent = t.auditTitle;
+            document.getElementById("copyPsBtn").textContent = t.copyPs;
+            document.getElementById("exportJsonBtn").textContent = t.exportJson;
+            document.getElementById("exportCsvBtn").textContent = t.exportCsv;
+            document.getElementById("exportTxtBtn").textContent = t.exportTxt;
+            document.getElementById("clearAuditBtn").textContent = t.clearLog;
+            renderKpis(); renderTabs(); renderScanCards(); renderAudit();
+        }
+
+        function renderDrawer() {
+            const t = I18N[prefs.lang];
+            document.getElementById("drawerTitle").textContent = t.drawerTitle;
+            document.getElementById("liquidGlassLbl").textContent = t.liquidGlass;
+            document.getElementById("liquidGlassBtn").textContent = prefs.liquidGlass ? "ВКЛ" : "ВЫКЛ";
+            document.getElementById("blurLbl").textContent = t.blurLbl;
+            document.getElementById("blurRange").value = String(prefs.blur);
+            document.getElementById("gpuEconLbl").textContent = t.gpuEcon;
+            document.getElementById("gpuEconBtn").textContent = prefs.noGlass ? "ВКЛ" : "ВЫКЛ";
+            document.getElementById("compactLbl").textContent = t.compact;
+            document.getElementById("compactBtn").textContent = prefs.compact ? "ВКЛ" : "ВЫКЛ";
+            document.getElementById("bgLbl").textContent = t.bgLbl;
+            document.getElementById("bgSearch").placeholder = t.bgSearch;
+            document.getElementById("uploadLbl").textContent = t.uploadLbl;
+            document.getElementById("accentLbl").textContent = t.accentLbl;
+            document.getElementById("resetThemeBtn").textContent = t.resetTheme;
+
+            // Обновление текста кнопки загрузки файла
+            document.getElementById("triggerBgUpload").textContent = t.chooseFile;
+
+            const q = bgSearchText.trim().toLowerCase();
+            const bgs = BACKGROUNDS.filter(b => !q || b.name.toLowerCase().includes(q));
+            const bgGrid = document.getElementById("bgGrid");
+            bgGrid.replaceChildren();
+
+            bgs.forEach(bg => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "bg-swatch" + (!customBlobUrl && prefs.bg === bg.id ? " active" : "");
+                b.style.background = bg.type === "css" ? bg.css : "linear-gradient(135deg,#334155,#0f172a)";
+                b.textContent = bg.name;
+                b.addEventListener("click", () => {
+                    if (customBlobUrl) { URL.revokeObjectURL(customBlobUrl); customBlobUrl = ""; }
+                    prefs.bg = bg.id; applyTheme();
+                });
+                bgGrid.appendChild(b);
+            });
+
+            const ar = document.getElementById("accentRow");
+            ar.replaceChildren();
+            ACCENTS.forEach((acc, idx) => {
+                const d = document.createElement("button");
+                d.type = "button";
+                d.className = "accent-dot" + (prefs.accent === idx ? " active" : "");
+                d.style.background = `linear-gradient(135deg,${acc.a},${acc.b})`;
+                d.addEventListener("click", () => { prefs.accent = idx; applyTheme(); });
+                ar.appendChild(d);
+            });
+        }
+
+        function renderAudit() {
+            const ul = document.getElementById("auditList");
+            ul.replaceChildren();
+            audit.forEach(line => { const li = document.createElement("li"); li.textContent = line; ul.appendChild(li); });
+        }
+
+        function downloadFile(content, name, mime) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ИСПРАВЛЕНИЕ ЯЗЫКА: Добавлен вызов renderScanCards()
+        document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
+            prefs.lang = b.dataset.lang;
+            writeJson(KEYS.prefs, prefs);
+            renderAll();
+            renderDrawer();
+            renderScanCards(); // <-- Перерисовываем карточки на новом языке
+        }));
+
+        document.getElementById("toggleAllProfilesBtn").addEventListener("click", () => { prefs.showAllProfiles = !prefs.showAllProfiles; writeJson(KEYS.prefs, prefs); renderScanCards(); });
+
+        let searchTimer = null;
+        document.getElementById("scanSearch").addEventListener("input", e => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => { searchText = e.target.value; renderScanCards(); }, 120);
+        });
+
+        document.getElementById("bgSearch").addEventListener("input", e => { bgSearchText = e.target.value; renderDrawer(); });
+
+        const runSmartScan = async () => {
+            const t = I18N[prefs.lang];
+            for (let p = 20; p <= 100; p += 20) { setProgress(p, `${t.scanRunning} ${p}%`); await new Promise(r => setTimeout(r, 100)); }
+            setProgress(100, t.scanDone);
+            logEvent("Выполнено умное сканирование");
+            await new Promise(r => setTimeout(r, 600));
+            setProgress(0, I18N[prefs.lang].scanDone);
+        };
+
+        document.getElementById("runScanBtn").addEventListener("click", runSmartScan);
+        document.getElementById("headerScanBtn").addEventListener("click", () => { prefs.section = "scan"; renderTabs(); runSmartScan(); });
+        document.getElementById("cleanSafeBtn").addEventListener("click", async () => { for (const m of MODULES.filter(x => !x.risk)) await runModule(m.id); });
+
+        async function refreshAgentStatus() { agentOnline = await agentPing(); renderAll(); }
+        document.getElementById("checkAgentBtn").addEventListener("click", async () => { await refreshAgentStatus(); logEvent(`Проверка агента: ${agentOnline ? "онлайн" : "офлайн"}`); });
+
+        document.getElementById("createRpBtn").addEventListener("click", async () => {
+            if (!getToken()) { showToast("Нет токена"); return; }
+            try {
+                const r = await agentFetch("/restore", { method: "POST", body: JSON.stringify({ desc: "WinClean UI restore point" }) });
+                showToast(r.ok ? "Точка создана" : "Не удалось создать точку");
+            } catch (e) { showToast("Ошибка: " + e.message); }
+        });
+
+        document.getElementById("addExclBtn").addEventListener("click", () => {
+            const inp = document.getElementById("exclInput");
+            const val = inp.value.trim();
+            if (!val || exclusions.includes(val)) return;
+            exclusions.push(val); writeJson(KEYS.excl, exclusions); inp.value = ""; renderAll();
+        });
+
+        document.getElementById("copyPsBtn").addEventListener("click", () => {
+            const cmd = '$d=Get-PSDrive C; $t=(Get-ChildItem $env:TEMP -Recurse -Force -EA SilentlyContinue|Measure-Object Length -Sum).Sum; "C: $([math]::Round($d.Free/1GB,2)) GB | TEMP: $([math]::Round($t/1MB,1)) MB"';
+            const ta = document.createElement("textarea"); ta.value = cmd; document.body.appendChild(ta); ta.select();
+            try { document.execCommand("copy"); } catch { }
+            document.body.removeChild(ta); logEvent("Скопирована команда PowerShell"); showToast("PowerShell");
+        });
+
+        document.getElementById("exportJsonBtn").addEventListener("click", () => downloadFile(JSON.stringify(audit, null, 2), "winclean-audit.json", "application/json"));
+        document.getElementById("exportCsvBtn").addEventListener("click", () => { const csv = "entry\n" + audit.map(l => `"${l.replace(/"/g, '""')}"`).join("\n"); downloadFile(csv, "winclean-audit.csv", "text/csv;charset=utf-8"); });
+        document.getElementById("exportTxtBtn").addEventListener("click", () => downloadFile(audit.join("\n"), "winclean-audit.txt", "text/plain;charset=utf-8"));
+        document.getElementById("clearAuditBtn").addEventListener("click", () => { audit = []; writeJson(KEYS.audit, audit); renderAudit(); });
+
+        const setDrawer = open => { document.getElementById("drawerBackdrop").classList.toggle("open", open); document.getElementById("settingsDrawer").classList.toggle("open", open); };
+        document.getElementById("openSettingsBtn").addEventListener("click", () => setDrawer(true));
+        document.getElementById("closeSettingsBtn").addEventListener("click", () => setDrawer(false));
+        document.getElementById("drawerBackdrop").addEventListener("click", () => setDrawer(false));
+
+        document.getElementById("liquidGlassBtn").addEventListener("click", () => { prefs.liquidGlass = !prefs.liquidGlass; applyTheme(); });
+        document.getElementById("blurRange").addEventListener("input", e => { prefs.blur = Number(e.target.value) || 0; applyTheme(); });
+        document.getElementById("gpuEconBtn").addEventListener("click", () => { prefs.noGlass = !prefs.noGlass; applyTheme(); });
+        document.getElementById("compactBtn").addEventListener("click", () => { prefs.compact = !prefs.compact; applyTheme(); });
+
+        // ИСПРАВЛЕННАЯ ЛОГИКА ЗАГРУЗКИ ФОНА
+        document.getElementById("triggerBgUpload").addEventListener("click", () => {
+            document.getElementById("bgUploadInput").click();
+        });
+
+        document.getElementById("bgUploadInput").addEventListener("change", async e => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            if (f.size > 4 * 1024 * 1024) { logEvent("Фон отклонён: размер > 4 МБ"); return; }
+
+            // Проверка типа файла
+            const validTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/avif'];
+            if (!validTypes.includes(f.type)) {
+                logEvent("Фон отклонён: неверный формат");
+                return;
+            }
+
+            if (customBlobUrl) URL.revokeObjectURL(customBlobUrl);
+            customBlobUrl = URL.createObjectURL(f);
+
+            // Показываем имя файла
+            document.getElementById("bgFileName").textContent = f.name;
+
+            applyTheme();
+        });
+
+        document.getElementById("resetThemeBtn").addEventListener("click", () => {
+            if (customBlobUrl) { URL.revokeObjectURL(customBlobUrl); customBlobUrl = ""; }
+            document.getElementById("bgFileName").textContent = "";
+            document.getElementById("bgUploadInput").value = "";
+            prefs = { ...DEFAULT_PREFS, lang: prefs.lang }; applyTheme(); renderAll();
+        });
+
+        document.getElementById("modalCancel").addEventListener("click", closeModal);
+        document.getElementById("modalOk").addEventListener("click", async () => { const fn = pendingModalOk; closeModal(); if (fn) await fn(); });
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) stopCanvas();
+            else { const bg = BACKGROUNDS.find(b => b.id === prefs.bg); if (bg && bg.type === "canvas" && !customBlobUrl) startCanvas(bg.mode); }
+        });
+
+        window.addEventListener("beforeunload", () => { if (customBlobUrl) URL.revokeObjectURL(customBlobUrl); });
+
+        let agentPingTimer = null;
+        function startAgentPing() {
+            if (agentPingTimer) clearInterval(agentPingTimer);
+            agentPingTimer = setInterval(() => { if (!document.hidden) refreshAgentStatus(); }, 10000);
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) { if (agentPingTimer) clearInterval(agentPingTimer); agentPingTimer = null; }
+            else startAgentPing();
+        });
+
+        applyTheme(); renderAll(); refreshAgentStatus(); startAgentPing(); refreshModuleSizes();
+    </script>
+</body>
+</html>
